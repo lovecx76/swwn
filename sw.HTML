@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>散 文</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+        .current-result {
+            background-color: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .current-period {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #2c3e50;
+        }
+        .current-numbers {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        .current-stats {
+            display: inline-block;
+            font-size: 24px;
+            color: #3498db;
+            font-weight: bold;
+            margin-left: 12px;
+        }
+        .countdown {
+            font-size: 16px;
+            color: #7f8c8d;
+            text-align: center;
+            margin-top: 20px;
+            padding: 8px;
+            border-radius: 4px;
+            background-color: #f1f5f9;
+        }
+        .countdown.highlight {
+            color: #e74c3c;
+            font-weight: bold;
+            background-color: #fde8e8;
+            animation: pulse 1s infinite;
+        }
+        .lottery-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        .lottery-table th {
+            background-color: #f8f9fa;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+            color: #2c3e50;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .lottery-table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #e9ecef;
+            color: #495057;
+        }
+        .lottery-table tr:last-child td {
+            border-bottom: none;
+        }
+        .lottery-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+        .error {
+            color: #e74c3c;
+            text-align: center;
+            padding: 15px;
+            background-color: #fde8e8;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            gap: 8px;
+        }
+        .pagination button {
+            padding: 8px 14px;
+            border: 1px solid #dee2e6;
+            background-color: white;
+            color: #3498db;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .pagination button:hover {
+            background-color: #f1f5f9;
+        }
+        .pagination button.active {
+            background-color: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        .pagination button:disabled {
+            color: #adb5bd;
+            cursor: not-allowed;
+            background-color: #f8f9fa;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .sum-display {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .prediction-section {
+            background-color: white;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+        }
+        .prediction-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .prediction-result {
+            font-size: 18px;
+            font-weight: bold;
+            color: #000000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="error-container" class="error" style="display: none;"></div>
+        
+        <div id="current-result" class="current-result" style="display: none;">
+            <div class="current-period">最新：<span id="current-period">--</span> 期</div>
+            <div class="current-numbers">
+                <span id="current-numbers">--+--+--=--</span>
+                <span id="current-stats" class="current-stats">-- --</span>
+            </div>
+            <div id="countdown-container" class="countdown" style="display: none;">
+                下一期：<span id="countdown-timer">--分--秒</span>
+            </div>
+        </div>
+        
+        <!-- 预测算法1：杀组算法 -->
+        <div id="kill-group-prediction" class="prediction-section" style="display: none;">
+            <div class="prediction-title">杀组：</div>
+            <div id="kill-group-result" class="prediction-result">杀大双</div>
+        </div>
+        
+        <!-- 预测算法2：双组推荐算法 -->
+        <div id="recommend-group-prediction" class="prediction-section" style="display: none;">
+            <div class="prediction-title">双组：</div>
+            <div id="recommend-group-result" class="prediction-result">大双小单</div>
+        </div>
+        
+        <table class="lottery-table">
+            <thead>
+                <tr>
+                    <th>期号</th>
+                    <th>时间</th>
+                    <th>结果</th>
+                </tr>
+            </thead>
+            <tbody id="lottery-results">
+                <tr>
+                    <td colspan="3" class="loading">
+                        正在加载数据...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div id="pagination-container" class="pagination" style="display: none;"></div>
+    </div>
+
+    <script>
+        const fieldConfig = {
+            periodField: 'qihao',
+            numbersField: 'opennum',
+            timeField: 'opentime',
+            separator: '+',
+            apiUrl: 'https://pc28.help/kj.json?limit=100',
+            itemsPerPage: 8
+        };
+
+        let lotteryData = [];
+        let countdownInterval = null;
+        let nextDrawTime = null;
+        let currentPage = 1;
+        let totalPages = 1;
+
+        document.addEventListener('DOMContentLoaded', fetchLotteryData);
+
+        function showError(message) {
+            const errorContainer = document.getElementById('error-container');
+            errorContainer.textContent = message;
+            errorContainer.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error-container').style.display = 'none';
+        }
+
+        function fetchLotteryData() {
+            hideError();
+            
+            document.getElementById('lottery-results').innerHTML = `
+                <tr>
+                    <td colspan="3" class="loading">
+                        正在加载数据...
+                    </td>
+                </tr>
+            `;
+            
+            fetch(fieldConfig.apiUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    try {
+                        lotteryData = extractData(data);
+                        
+                        if (lotteryData.length === 0) {
+                            throw new Error('没有获取到开奖数据');
+                        }
+                        
+                        // Calculate total pages
+                        totalPages = Math.ceil(lotteryData.length / fieldConfig.itemsPerPage);
+                        currentPage = 1;
+                        
+                        renderData();
+                        setupCountdown();
+                        setupPagination();
+                        calculatePredictions();
+                    } catch (error) {
+                        console.error('数据处理错误:', error);
+                        showError(`数据处理错误: ${error.message}`);
+                        document.getElementById('lottery-results').innerHTML = `
+                            <tr>
+                                <td colspan="3" class="loading">
+                                    没有可显示的数据
+                                </td>
+                            </tr>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('获取数据出错:', error);
+                    showError(`获取数据出错: ${error.message}`);
+                    document.getElementById('lottery-results').innerHTML = `
+                        <tr>
+                            <td colspan="3" class="loading">
+                                无法加载数据
+                            </td>
+                        </tr>
+                    `;
+                });
+        }
+
+        function extractData(response) {
+            if (Array.isArray(response)) {
+                return response;
+            }
+            
+            if (typeof response === 'object') {
+                const dataProperties = ['data', 'items', 'list', 'results', 'records'];
+                for (const prop of dataProperties) {
+                    if (Array.isArray(response[prop])) {
+                        return response[prop];
+                    }
+                }
+                
+                for (const key in response) {
+                    if (Array.isArray(response[key])) {
+                        return response[key];
+                    }
+                }
+            }
+            
+            throw new Error('无法识别数据格式');
+        }
+
+        function renderData() {
+            // Show current result section
+            const currentResult = document.getElementById('current-result');
+            currentResult.style.display = 'block';
+            
+            // Update current result
+            if (lotteryData.length > 0) {
+                const latest = lotteryData[0];
+                const period = latest[fieldConfig.periodField] || '--';
+                document.getElementById('current-period').textContent = period;
+                
+                let numbers = [];
+                const numberValue = latest[fieldConfig.numbersField];
+                
+                if (numberValue) {
+                    numbers = numberValue.split(fieldConfig.separator)
+                                      .filter(n => n.trim().length > 0)
+                                      .map(n => n.trim());
+                }
+                
+                // Format numbers display
+                let numbersDisplay = numbers.join('+');
+                if (numbers.length > 0) {
+                    const sum = numbers.reduce((acc, num) => acc + (parseInt(num) || 0), 0);
+                    numbersDisplay += `=<span class="sum-display">${sum}</span>`;
+                    
+                    // Determine size (大/小) and odd/even (单/双)
+                    const size = sum >= 14 ? '大' : '小';
+                    const oddEven = sum % 2 === 0 ? '双' : '单';
+                    document.getElementById('current-stats').textContent = `${size}${oddEven}`;
+                } else {
+                    document.getElementById('current-stats').textContent = '-- --';
+                }
+                
+                document.getElementById('current-numbers').innerHTML = numbersDisplay || '--+--+--=<span class="sum-display">--</span>';
+            }
+            
+            // Calculate pagination range
+            const startIndex = (currentPage - 1) * fieldConfig.itemsPerPage;
+            const endIndex = Math.min(startIndex + fieldConfig.itemsPerPage, lotteryData.length);
+            const currentPageData = lotteryData.slice(startIndex, endIndex);
+            
+            // Render table data
+            let html = '';
+            
+            currentPageData.forEach(item => {
+                const period = item[fieldConfig.periodField] || '--';
+                
+                let numbers = [];
+                const numberValue = item[fieldConfig.numbersField];
+                
+                if (numberValue) {
+                    numbers = numberValue.split(fieldConfig.separator)
+                                      .filter(n => n.trim().length > 0)
+                                      .map(n => n.trim());
+                }
+                
+                // Format numbers display
+                let numbersDisplay = numbers.join('+');
+                if (numbers.length > 0) {
+                    const sum = numbers.reduce((acc, num) => acc + (parseInt(num) || 0), 0);
+                    numbersDisplay += `=<span class="sum-display">${sum}</span>`;
+                }
+                
+                // Format time with only hours:minutes:seconds
+                const timeStr = item[fieldConfig.timeField] ? 
+                               formatTime(item[fieldConfig.timeField]) : 
+                               '--:--:--';
+                
+                html += `
+                    <tr>
+                        <td>${period}</td>
+                        <td>${timeStr}</td>
+                        <td>${numbersDisplay || '--+--+--=<span class="sum-display">--</span>'}</td>
+                    </tr>
+                `;
+            });
+            
+            document.getElementById('lottery-results').innerHTML = html || `
+                <tr>
+                    <td colspan="3" class="loading">
+                        没有可显示的数据
+                    </td>
+                </tr>
+            `;
+        }
+
+        function calculatePredictions() {
+            if (lotteryData.length < 2) {
+                return;
+            }
+            
+            // Show prediction sections
+            document.getElementById('kill-group-prediction').style.display = 'flex';
+            document.getElementById('recommend-group-prediction').style.display = 'flex';
+            
+            // Get the required data for predictions
+            const latest = lotteryData[0];    // 最新一期
+            const prev = lotteryData[1];      // 上一期
+            const prevPrev = lotteryData[2];  // 上上期
+            
+            // Extract numbers for each period
+            const latestNumbers = latest[fieldConfig.numbersField] ? 
+                latest[fieldConfig.numbersField].split(fieldConfig.separator).map(n => parseInt(n.trim())) : [];
+            const prevNumbers = prev[fieldConfig.numbersField] ? 
+                prev[fieldConfig.numbersField].split(fieldConfig.separator).map(n => parseInt(n.trim())) : [];
+            const prevPrevNumbers = prevPrev && prevPrev[fieldConfig.numbersField] ? 
+                prevPrev[fieldConfig.numbersField].split(fieldConfig.separator).map(n => parseInt(n.trim())) : [];
+            
+            // Get open time hour
+            const openTime = latest[fieldConfig.timeField] || '';
+            let hour = 0;
+            if (openTime.includes(':')) {
+                const timePart = openTime.includes(' ') ? openTime.split(' ')[1] : openTime;
+                hour = parseInt(timePart.split(':')[0]) || 0;
+            }
+            
+            // 1. 杀组算法
+            if (latestNumbers.length >= 3 && prevNumbers.length >= 3) {
+                const latestThird = latestNumbers[2] || 0;
+                const prevThird = prevNumbers[2] || 0;
+                const latestSecond = latestNumbers[1] || 0;
+                
+                let killSum = latestThird + prevThird + latestThird + latestSecond;
+                
+                // 如果结果大于27，则加上(开奖时间的小时 ÷ 2)
+                if (killSum > 27) {
+                    const adjustment = Math.floor(hour / 2);
+                    killSum += adjustment;
+                }
+                
+                // 确定杀组并在前面加"杀"字
+                const killGroup = "杀" + getSizeOddEven(killSum);
+                document.getElementById('kill-group-result').textContent = killGroup;
+            }
+            
+            // 2. 双组推荐算法
+            if (prevPrevNumbers.length >= 3 && latestNumbers.length >= 3 && prevNumbers.length >= 3) {
+                const prevPrevThird = prevPrevNumbers[2] || 0;
+                const latestThird = latestNumbers[2] || 0;
+                const prevThird = prevNumbers[2] || 0;
+                const prevSecond = prevNumbers[1] || 0;
+                
+                let recommendSum = prevPrevThird + latestThird + prevThird + prevSecond;
+                
+                // 如果结果大于27，则加上(开奖时间的小时 ÷ 2)
+                if (recommendSum > 27) {
+                    const adjustment = Math.floor(hour / 2);
+                    recommendSum += adjustment;
+                }
+                
+                // 确定第一组合
+                const firstGroup = getSizeOddEven(recommendSum);
+                // 第二组合是第一组合的反大小单双
+                const secondGroup = getOppositeGroup(firstGroup);
+                
+                // 显示双组推荐结果
+                document.getElementById('recommend-group-result').textContent = `${firstGroup} ${secondGroup}`;
+            }
+        }
+        
+        function getSizeOddEven(sum) {
+            const size = sum >= 14 ? '大' : '小';
+            const oddEven = sum % 2 === 0 ? '双' : '单';
+            return `${size}${oddEven}`;
+        }
+        
+        function getOppositeGroup(group) {
+            if (!group) return '';
+            
+            let opposite = '';
+            if (group.includes('大')) {
+                opposite = group.replace('大', '小');
+            } else if (group.includes('小')) {
+                opposite = group.replace('小', '大');
+            }
+            
+            if (group.includes('单')) {
+                opposite = opposite.replace('单', '双');
+            } else if (group.includes('双')) {
+                opposite = opposite.replace('双', '单');
+            }
+            
+            return opposite;
+        }
+
+        function formatTime(timeStr) {
+            try {
+                // Handle API time format "MM-DD HH:mm:ss"
+                if (typeof timeStr === 'string') {
+                    // If contains time part, extract just the time
+                    if (timeStr.includes(':')) {
+                        const timePart = timeStr.includes(' ') ? timeStr.split(' ')[1] : timeStr;
+                        return timePart.split(':').slice(0, 3).join(':');
+                    }
+                    
+                    // Handle timestamp case
+                    const ts = Number(timeStr);
+                    if (!isNaN(ts)) {
+                        const date = new Date(ts > 1e12 ? ts : ts * 1000);
+                        const pad = num => num.toString().padStart(2, '0');
+                        return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+                    }
+                }
+                
+                return '--:--:--';
+            } catch (e) {
+                console.error('时间格式化错误:', e);
+                return '--:--:--';
+            }
+        }
+
+        function setupCountdown() {
+            // Clear any existing countdown
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            
+            // Get the latest draw time
+            const latestDraw = lotteryData[0];
+            if (!latestDraw || !latestDraw[fieldConfig.timeField]) {
+                document.getElementById('countdown-container').style.display = 'none';
+                return;
+            }
+            
+            // Parse the latest draw time
+            let latestDrawTime;
+            try {
+                const timeStr = latestDraw[fieldConfig.timeField];
+                if (typeof timeStr === 'string' && timeStr.includes(':')) {
+                    // Format: "MM-DD HH:mm:ss" or "HH:mm:ss"
+                    const timePart = timeStr.includes(' ') ? timeStr.split(' ')[1] : timeStr;
+                    const [hours, minutes, seconds] = timePart.split(':').map(Number);
+                    
+                    const now = new Date();
+                    latestDrawTime = new Date(
+                        now.getFullYear(),
+                        now.getMonth(),
+                        now.getDate(),
+                        hours,
+                        minutes,
+                        seconds
+                    );
+                } else {
+                    // Try to parse as timestamp
+                    const ts = Number(timeStr);
+                    latestDrawTime = new Date(ts > 1e12 ? ts : ts * 1000);
+                }
+            } catch (e) {
+                console.error('解析开奖时间错误:', e);
+                document.getElementById('countdown-container').style.display = 'none';
+                return;
+            }
+            
+            // Calculate next draw time (3 minutes and 30 seconds later)
+            nextDrawTime = new Date(latestDrawTime.getTime() + (3 * 60 * 1000) + (30 * 1000));
+            
+            // Show countdown container
+            const countdownContainer = document.getElementById('countdown-container');
+            countdownContainer.style.display = 'block';
+            
+            // Update countdown immediately
+            updateCountdown();
+            
+            // Set up interval to update countdown every second
+            countdownInterval = setInterval(updateCountdown, 1000);
+        }
+
+        function updateCountdown() {
+            if (!nextDrawTime) return;
+            
+            const now = new Date();
+            const diff = nextDrawTime - now;
+            
+            if (diff <= 0) {
+                // Time's up - refresh data
+                clearInterval(countdownInterval);
+                document.getElementById('countdown-timer').textContent = '正在开奖...';
+                document.getElementById('countdown-container').classList.add('highlight');
+                
+                // Wait a moment then refresh data
+                setTimeout(fetchLotteryData, 2000);
+                return;
+            }
+            
+            // Calculate minutes and seconds
+            const minutes = Math.floor(diff / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            // Format as "X分XX秒"
+            const formattedTime = `${minutes}分${seconds.toString().padStart(2, '0')}秒`;
+            
+            // Update display
+            document.getElementById('countdown-timer').textContent = formattedTime;
+            
+            // Highlight when under 30 seconds
+            if (diff < 30000) { // 30 seconds
+                document.getElementById('countdown-container').classList.add('highlight');
+            } else {
+                document.getElementById('countdown-container').classList.remove('highlight');
+            }
+        }
+
+        function setupPagination() {
+            const paginationContainer = document.getElementById('pagination-container');
+            paginationContainer.style.display = 'flex';
+            paginationContainer.innerHTML = '';
+            
+            if (totalPages <= 1) {
+                return;
+            }
+            
+            // Previous button
+            const prevButton = document.createElement('button');
+            prevButton.innerHTML = '&laquo;';
+            prevButton.disabled = currentPage === 1;
+            prevButton.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderData();
+                    setupPagination();
+                }
+            });
+            paginationContainer.appendChild(prevButton);
+            
+            // Page buttons
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+            
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                const pageButton = document.createElement('button');
+                pageButton.textContent = i;
+                if (i === currentPage) {
+                    pageButton.classList.add('active');
+                }
+                pageButton.addEventListener('click', () => {
+                    currentPage = i;
+                    renderData();
+                    setupPagination();
+                });
+                paginationContainer.appendChild(pageButton);
+            }
+            
+            // Next button
+            const nextButton = document.createElement('button');
+            nextButton.innerHTML = '&raquo;';
+            nextButton.disabled = currentPage === totalPages;
+            nextButton.addEventListener('click', () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderData();
+                    setupPagination();
+                }
+            });
+            paginationContainer.appendChild(nextButton);
+        }
+    </script>
+</body>
+</html>
